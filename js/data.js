@@ -79,5 +79,18 @@ const DataService = {
             return localTime.toFormat('HH:mm:ss');
         }
         return "--:--:--";
+    },
+
+    async detectHomeCountry() {
+        try {
+            const res = await fetch('https://ipapi.co/json/');
+            const data = await res.json();
+            if (data.country_code_iso3) {
+                return data.country_code_iso3; // Returns 'IND', 'USA', etc.
+            }
+        } catch (e) {
+            console.warn("Could not auto-detect location", e);
+        }
+        return null;
     }
 };

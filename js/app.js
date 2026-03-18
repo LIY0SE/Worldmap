@@ -12,6 +12,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         // 3. Initialize the Map with GeoData
         MapRenderer.init(DataService.geoData);
 
+        // 4. Setup home country select list
+        UI.populateHomeCountrySelect();
+        
+        // 5. Auto-detect Home Country
+        DataService.detectHomeCountry().then(detectedIso => {
+            if (detectedIso) {
+                const select = document.getElementById("home-country-select");
+                if (select) select.value = detectedIso;
+                UI.setHomeCountry(detectedIso);
+            }
+        });
+
         // Hide Loading Screen
         setTimeout(() => {
             const loading = document.getElementById("loading-screen");

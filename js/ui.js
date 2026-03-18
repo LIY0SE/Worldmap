@@ -80,6 +80,15 @@ const UI = {
             }
         }
 
+        // Home Country Selector
+        const homeSelect = document.getElementById("home-country-select");
+        if (homeSelect) {
+            homeSelect.addEventListener("change", (e) => {
+                this.setHomeCountry(e.target.value);
+                this.playClickSound();
+            });
+        }
+
         // Search
         const searchInput = document.getElementById("country-search");
         const resultsContainer = document.getElementById("search-results");
@@ -255,6 +264,45 @@ const UI = {
 
     closeModal() {
         this.modal.classList.add("hidden");
+    },
+
+    setHomeCountry(cca3) {
+        // Remove previous
+        d3.selectAll(".country").classed("home-country", false);
+        if (!cca3) return;
+        
+        let targetId = null;
+        for (let [key, val] of DataService.countriesData.entries()) {
+            if (val.cca3 === cca3) {
+                targetId = parseInt(key, 10);
+                break;
+            }
+        }
+        
+        if (targetId) {
+            const el = d3.select(`#country-${targetId}`);
+            if (!el.empty()) {
+                el.classed("home-country", true);
+                if(MapRenderer) el.raise(); // Pull it above standard grid
+            }
+        }
+    },
+    
+    populateHomeCountrySelect() {
+        const select = document.getElementById("home-country-select");
+        if (!select) return;
+        select.innerHTML = '<option value="">-- None --</option>';
+        
+        const sorted = [];
+        DataService.countriesData.forEach(c => sorted.push(c));
+        sorted.sort((a,b) => a.name.common.localeCompare(b.name.common));
+        
+        sorted.forEach(country => {
+            const opt = document.createElement("option");
+            opt.value = country.cca3;
+            opt.textContent = country.name.common;
+            select.appendChild(opt);
+        });
     },
 
     initAudio() {
