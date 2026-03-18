@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoScope - Interactive World Map</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://d3js.org/d3-geo-projection.v4.min.js"></script>
+    <!-- TopoJSON -->
+    <script src="https://unpkg.com/topojson-client@3"></script>
+    <!-- Luxon for Time Zones -->
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+</head>
+<body>
+    <!-- Initial Loading Screen -->
+    <div id="loading-screen" class="active">
+        <div class="spinner"></div>
+        <h2>Initializing Global Data...</h2>
+    </div>
+
+    <!-- Main UI Container (Above map) -->
+    <div id="ui-container">
+        <!-- Top Overlay: Title and Search -->
+        <header>
+            <div class="logo">
+                <h1>GEO<span class="highlight">SCOPE</span></h1>
+                <p>Real-Time Interactive World Map Explorer</p>
+            </div>
+            <div class="search-bar">
+                <input type="text" id="country-search" placeholder="Search countries..." autocomplete="off">
+                <div id="search-results" class="hidden"></div>
+            </div>
+        </header>
+
+        <!-- Right Panels: Controls -->
+        <aside class="controls">
+            <button id="btn-toggle-globe" class="control-btn epic-glow" aria-label="Toggle Globe Mode">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                <span>3D Globe</span>
+            </button>
+            <button id="btn-settings" class="control-btn" aria-label="Settings">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
+        </aside>
+
+        <!-- Dynamic Tooltip for Hover Info -->
+        <div id="hover-tooltip" class="tooltip hidden">
+            <div class="tooltip-header">
+                <img id="tt-flag" src="" alt="" style="display:none; width: 24px; border-radius:3px;">
+                <h3 class="country-name"></h3>
+            </div>
+            <div class="local-time">--:--:--</div>
+        </div>
+
+        <!-- Country Detail Modal -->
+        <div id="country-modal" class="modal hidden">
+            <div class="modal-content glass-panel">
+                <button class="close-btn">&times;</button>
+                <div class="modal-header">
+                    <img id="modal-flag" src="" alt="Flag">
+                    <h2 id="modal-name">Country Name</h2>
+                </div>
+                <div class="modal-body">
+                    <div class="info-row">
+                        <span class="info-label">Capital</span>
+                        <span id="modal-capital" class="info-value">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Population</span>
+                        <span id="modal-population" class="info-value">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Currency</span>
+                        <span id="modal-currency" class="info-value">--</span>
+                    </div>
+                    <div class="info-row fact-row">
+                        <span class="info-label">Timezone(s)</span>
+                        <span id="modal-timezones" class="info-value">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Panel -->
+        <div id="settings-panel" class="side-panel hidden glass-panel">
+            <h3>Settings</h3>
+            <div class="setting-item">
+                <label for="color-picker">Primary Color</label>
+                <input type="color" id="color-picker" value="#00ffcc">
+            </div>
+            <div class="setting-item">
+                <label for="toggle-animations">Hover Animations</label>
+                <input type="checkbox" id="toggle-animations" checked>
+            </div>
+            <div class="setting-item">
+                <label for="map-style-select">Map Style</label>
+                <select id="map-style-select">
+                    <option value="detailed">Detailed Borders</option>
+                    <option value="minimal">Minimal Outline</option>
+                </select>
+            </div>
+            <button id="close-settings" class="btn-primary">Done</button>
+        </div>
+    </div>
+
+    <!-- D3 Map Container -->
+    <div id="map-container">
+        <!-- SVG injected securely by Javascript -->
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
