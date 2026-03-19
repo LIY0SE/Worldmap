@@ -43,6 +43,10 @@
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                 <span>3D Globe</span>
             </button>
+            <button id="btn-solar-system" class="control-btn" aria-label="View Solar System">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" stroke="orange"></circle><circle cx="12" cy="12" r="11" stroke-dasharray="3,3" stroke="rgba(255,255,255,0.4)"></circle><circle cx="21" cy="12" r="2" fill="lightblue"></circle></svg>
+                <span>Solar View</span>
+            </button>
             <button id="btn-settings" class="control-btn" aria-label="Settings">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </button>
@@ -105,6 +109,14 @@
                 </select>
             </div>
             <div class="setting-item">
+                <label for="theme-select">Theme</label>
+                <select id="theme-select">
+                    <option value="dark">Dark Space</option>
+                    <option value="light">Light Slate</option>
+                    <option value="earth">Natural Earth</option>
+                </select>
+            </div>
+            <div class="setting-item">
                 <label for="home-country-select">Home Country</label>
                 <select id="home-country-select">
                     <option value="">Detecting...</option>
@@ -116,12 +128,17 @@
 
     <!-- D3 Map Container -->
     <div id="map-container">
+        <canvas id="stars-canvas"></canvas>
         <!-- SVG injected securely by Javascript -->
     </div>
+
+    <!-- Solar System Container -->
+    <div id="solar-container"></div>
 
     <!-- Application Scripts -->
     <script src="js/data.js"></script>
     <script src="js/map.js"></script>
+    <script src="js/solar.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/app.js"></script>
 </body>

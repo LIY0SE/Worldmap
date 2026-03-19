@@ -14,9 +14,24 @@ const UI = {
         this.modal = document.getElementById("country-modal");
         this.settingsPanel = document.getElementById("settings-panel");
         
-        // Setup simple UI sounds (Web Audio API for epic feel)
+        // Load saved theme
+        const savedTheme = localStorage.getItem("selected-theme") || "dark";
+        const themeSelect = document.getElementById("theme-select");
+        if (themeSelect) themeSelect.value = savedTheme;
+        this.setTheme(savedTheme);
+
         this.initAudio();
         this.bindEvents();
+    },
+
+    setTheme(theme) {
+        document.body.classList.remove("theme-dark", "theme-light", "theme-earth");
+        document.body.classList.add(`theme-${theme}`);
+        localStorage.setItem("selected-theme", theme);
+        
+        if (typeof MapRenderer !== 'undefined' && MapRenderer.updateTheme) {
+            MapRenderer.updateTheme(theme);
+        }
     },
 
     bindEvents() {
@@ -46,10 +61,33 @@ const UI = {
             this.playClickSound();
         });
 
+        // Solar System Toggle
+        const solarBtn = document.getElementById("btn-solar-system");
+        if (solarBtn) {
+            solarBtn.addEventListener("click", () => {
+                if (typeof SolarSystem !== 'undefined') {
+                    SolarSystem.toggleView();
+                    const isActive = SolarSystem.isActive;
+                    solarBtn.querySelector("span").textContent = isActive ? "Earth View" : "Solar View";
+                    solarBtn.classList.toggle("active-btn", isActive);
+                }
+                this.playClickSound();
+            });
+        }
+
         // Color Picker
         document.getElementById("color-picker").addEventListener("input", (e) => {
             document.documentElement.style.setProperty("--highlight-color", e.target.value);
         });
+
+        // Theme Selector
+        const themeSelect = document.getElementById("theme-select");
+        if (themeSelect) {
+            themeSelect.addEventListener("change", (e) => {
+                this.setTheme(e.target.value);
+                this.playClickSound();
+            });
+        }
 
         // Map Style
         const styleSelect = document.getElementById("map-style-select");
@@ -203,6 +241,10 @@ const UI = {
         this.playClickSound();
         if (!feature || !feature.id) return;
         
+        if (event && event.pageX && event.pageY) {
+            this.createRipple(event.pageX, event.pageY);
+        }
+
         const featureId = parseInt(feature.id, 10);
         let info = null;
         for (let [key, val] of DataService.countriesData.entries()) {
@@ -367,5 +409,16 @@ const UI = {
             osc.start();
             osc.stop(this.audioCtx.currentTime + 0.15);
         } catch(e) {}
+    },
+
+    createRipple(x, y) {
+        const ripple = document.createElement("div");
+        ripple.className = "click-ripple";
+        ripple.style.left = `${x}px`;
+        ripple.style.top = `${y}px`;
+        const container = document.getElementById("map-container");
+        if (container) container.appendChild(ripple);
+        
+        setTimeout(() => ripple.remove(), 600);
     }
 };

@@ -14,20 +14,32 @@ const MapRenderer = {
     geoData: null,
     features: null,
     rotation: [0, 0, 0],
+    currentTheme: localStorage.getItem("selected-theme") || "dark",
+    palettes: {
+        dark: ["#3C7A89", "#2E4756", "#16262E", "#F4A261", "#E76F51", "#2A9D8F", "#E9C46A", "#264653", "#8AB17D", "#E07A5F", "#3D5A80", "#98C1D9"],
+        light: ["#94a3b8", "#cbd5e1", "#e2e8f0", "#e11d48", "#ea580c", "#d97706", "#2563eb", "#4f46e5", "#7c3aed", "#059669", "#0891b2", "#2563eb"],
+        earth: ["#15803d", "#166534", "#14532d", "#854d0e", "#a16207", "#713f12", "#451a03", "#047857", "#064e3b", "#3f6212", "#1e3a5f", "#1e293b"]
+    },
+    rotationTimer: null,
+    isDragging: false,
 
     getCountryColor(id) {
-        // Aesthetic color palette for the map
-        const colors = [
-            "#3C7A89", "#2E4756", "#16262E", "#F4A261", 
-            "#E76F51", "#2A9D8F", "#E9C46A", "#264653", 
-            "#8AB17D", "#E07A5F", "#3D5A80", "#98C1D9"
-        ];
+        const colors = this.palettes[this.currentTheme] || this.palettes.dark;
         const strId = id ? id.toString() : "0";
         let hash = 0;
         for (let i = 0; i < strId.length; i++) {
             hash = strId.charCodeAt(i) + ((hash << 5) - hash);
         }
         return colors[Math.abs(hash) % colors.length];
+    },
+
+    updateTheme(theme) {
+        this.currentTheme = theme;
+        if (this.g) {
+            this.g.selectAll(".country")
+                .transition().duration(500)
+                .attr("fill", d => this.getCountryColor(d.id));
+        }
     },
 
     init(geoData) {
@@ -70,7 +82,7 @@ const MapRenderer = {
 
         // Setup Zoom/Pan for Flat Map
         this.zoomBehavior = d3.zoom()
-            .scaleExtent([0.5, 8])
+            .scaleExtent([1, 4])
             // Lock map corners to stay inside a padded screen perimeter so it cannot be lost
             .translateExtent([[-this.width / 4, -this.height / 4], [this.width * 1.25, this.height * 1.25]])
             .filter((event) => {
@@ -86,6 +98,10 @@ const MapRenderer = {
 
         // Setup Drag for Globe rotation
         this.dragBehavior = d3.drag()
+            .on("start", () => {
+                this.isDragging = true;
+                if (this.rotationTimer) this.rotationTimer.stop();
+            })
             .on("drag", (event) => {
                 if (this.isGlobeMode) {
                     const rotate = this.projection.rotate();
@@ -97,6 +113,10 @@ const MapRenderer = {
                     this.projection.rotate(this.rotation);
                     this.updatePaths();
                 }
+            })
+            .on("end", () => {
+                this.isDragging = false;
+                if (this.isGlobeMode) this.startAutoRotation();
             });
 
         // Apply behaviors
@@ -109,6 +129,64 @@ const MapRenderer = {
         this.drawNightTerminator();
         // Update night every minute
         setInterval(() => this.drawNightTerminator(), 60000);
+
+        // Init Stars
+        this.initStars();
+    },
+
+    initStars() {
+        const canvas = document.getElementById("stars-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        
+        let stars = [];
+        const resize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            stars = [];
+            for (let i = 0; i < 200; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.5,
+                    opacity: Math.random(),
+                    speed: Math.random() * 0.05
+                });
+            }
+        };
+        resize();
+        window.addEventListener("resize", resize);
+        
+        const animate = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#fff";
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.globalAlpha = star.opacity;
+                ctx.fill();
+                
+                star.opacity += (Math.random() - 0.5) * 0.03;
+                if (star.opacity < 0.1) star.opacity = 0.1;
+                if (star.opacity > 0.8) star.opacity = 0.8;
+            });
+            requestAnimationFrame(animate);
+        };
+        animate();
+    },
+
+    startAutoRotation() {
+        if (this.rotationTimer) this.rotationTimer.stop();
+        this.rotationTimer = d3.timer(() => {
+            if (this.isGlobeMode && !this.isDragging) {
+                const rotate = this.projection.rotate();
+                // Slow continuous spin
+                this.projection.rotate([rotate[0] + 0.02, rotate[1]]);
+                this.updatePaths();
+            } else {
+                if (this.rotationTimer) this.rotationTimer.stop();
+            }
+        });
     },
 
     updatePaths() {
@@ -118,6 +196,15 @@ const MapRenderer = {
     },
 
     drawNightTerminator() {
+        if (!this.isGlobeMode) {
+            const nightPath = this.g.select(".night-overlay");
+            if (!nightPath.empty()) nightPath.style("display", "none");
+            return;
+        } else {
+            const nightPath = this.g.select(".night-overlay");
+            if (!nightPath.empty()) nightPath.style("display", null);
+        }
+
         // Calculate rough solar terminator based on real-time UTC
         const now = new Date();
         const start = new Date(now.getFullYear(), 0, 0);
@@ -174,9 +261,19 @@ const MapRenderer = {
             this.path = d3.geoPath().projection(this.projection);
             
             // Fade in sphere
-            this.g.selectAll(".sphere").transition().duration(1000).attr("opacity", 1).attr("d", this.path);
+            this.g.selectAll(".sphere")
+                .attr("display", null)
+                .style("pointer-events", "auto")
+                .transition().duration(1000).attr("opacity", 1).attr("d", this.path);
             this.g.selectAll(".country").transition().duration(1000).attr("d", this.path);
             
+            // Reveal night overlay
+            const nightPath = this.g.select(".night-overlay");
+            if (!nightPath.empty()) {
+                nightPath.style("display", null);
+                this.drawNightTerminator();
+            }
+
             this.svg.call(this.dragBehavior);
             
             // Native wheel zoom for Globe to avoid conflicting with Drag behavior
@@ -187,10 +284,13 @@ const MapRenderer = {
                 this.projection.scale(Math.min(2000, Math.max(100, currentScale * step)));
                 this.updatePaths();
             });
+
+            this.startAutoRotation();
             
         } else {
             // Switch to 2D Natural Earth
             this.rotation = this.projection.rotate(); // save current globe rotation
+            if (this.rotationTimer) this.rotationTimer.stop(); // stop auto-rotation
             
             this.projection = d3.geoNaturalEarth1();
             this.projection.fitExtent([[30, 30], [this.width - 30, this.height - 30]], this.geoData);
@@ -198,7 +298,16 @@ const MapRenderer = {
                 
             this.path = d3.geoPath().projection(this.projection);
             
-            this.g.selectAll(".sphere").transition().duration(1000).attr("opacity", 0).attr("d", this.path);
+            // HIDE Sphere and Night fully to restore full country clicks
+            this.g.selectAll(".sphere")
+                .style("pointer-events", "none")
+                .transition().duration(500)
+                .attr("opacity", 0)
+                .attr("display", "none");
+                
+            const nightPath = this.g.select(".night-overlay");
+            if (!nightPath.empty()) nightPath.style("display", "none");
+
             this.g.selectAll(".country").transition().duration(1000).attr("d", this.path);
             
             // Remove globe listeners
@@ -246,7 +355,7 @@ const MapRenderer = {
             const x = (bounds[0][0] + bounds[1][0]) / 2;
             const y = (bounds[0][1] + bounds[1][1]) / 2;
             
-            const scale = Math.max(1, Math.min(8, 0.9 / Math.max(dx / this.width, dy / this.height)));
+            const scale = Math.max(1, Math.min(4, 0.9 / Math.max(dx / this.width, dy / this.height)));
             const translate = [this.width / 2 - scale * x, this.height / 2 - scale * y];
 
             this.svg.transition().duration(1200).call(

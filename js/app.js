@@ -24,6 +24,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         });
 
+        // 6. Init Solar System view components early
+        if (typeof SolarSystem !== 'undefined') {
+            SolarSystem.init();
+        }
+
         // Hide Loading Screen
         setTimeout(() => {
             const loading = document.getElementById("loading-screen");
